@@ -75,12 +75,17 @@ function bad(x) { return pushOn && (!!ERR || (!!OS && !!uid && x.izin === "grant
 function check(force) {
   swInfo();
   var x = info(), dg = document.getElementById("dg");
-  if (force || bad(x)) { document.getElementById("dgt").textContent = "Diagnosa notifikasi HP · wrapper 1.3f\n" + Object.keys(x).map(function (k) { return k + ": " + x[k]; }).join("\n"); dg.style.display = "block"; }
+  if (force || bad(x)) { document.getElementById("dgt").textContent = "Diagnosa notifikasi HP · wrapper 1.3g\n" + Object.keys(x).map(function (k) { return k + ": " + x[k]; }).join("\n"); dg.style.display = "block"; }
   else dg.style.display = "none";
 }
 document.getElementById("dgx").onclick = function () { document.getElementById("dg").style.display = "none"; };
 document.getElementById("dgr").onclick = async function () {
-  if (!OS) { location.reload(); return; }
+  if (!OS) { // init macet: bersihkan data OneSignal lama (service worker + database) lalu muat ulang
+    document.getElementById("dgt").textContent = "Membersihkan data notifikasi lama…";
+    try { var rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(function (r) { return r.unregister(); })); } catch (e) {}
+    try { if (indexedDB.databases) { var dbs = await indexedDB.databases(); dbs.forEach(function (d) { if (/onesignal/i.test(d.name || "")) indexedDB.deleteDatabase(d.name); }); } else indexedDB.deleteDatabase("ONE_SIGNAL_SDK_DB"); } catch (e) {}
+    setTimeout(function () { location.reload(); }, 800); return;
+  }
   ERR = "";
   try { if (OS) { if (OS.Notifications.permissionNative !== "granted") await OS.Notifications.requestPermission(); await OS.User.PushSubscription.optIn(); if (uid) await OS.login(uid); } } catch (e) { dlog(e); }
   setTimeout(function () { check(true); tell(); }, 3000);
@@ -102,7 +107,7 @@ if (pushOn) {
     banner(); tell();
     setTimeout(check, 6000);
   });
-  setTimeout(function () { if (!OS) { dlog(ERR || "OneSignal tidak termuat (cek Site URL di OneSignal)"); check(); } }, 25000);
+  setTimeout(function () { if (!OS) { dlog(ERR || "OneSignal tidak termuat (cek Site URL di OneSignal)"); check(); } }, 45000);
 }
 document.getElementById("pa").onclick = async function () {
   pb.style.display = "none";
